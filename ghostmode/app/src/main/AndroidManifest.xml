@@ -7,12 +7,15 @@
         <package android:name="com.dts.freefiremax" />
         <package android:name="com.tencent.ig" />
         <package android:name="com.pubg.krmobile" />
+        <package android:name="com.pubg.imobile" />
         <package android:name="com.supercell.brawlstars" />
         <package android:name="com.mobile.legends" />
         <package android:name="com.garena.game.codm" />
         <package android:name="com.activision.callofduty.shooter" />
         <package android:name="com.mojang.minecraftpe" />
         <package android:name="com.kitkagames.fallbuddies" />
+        <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="me.piebridge.brevent" />
     </queries>
     <application
         android:allowBackup="false"
