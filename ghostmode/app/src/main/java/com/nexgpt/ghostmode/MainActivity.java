@@ -1,86 +1,108 @@
 package com.nexgpt.ghostmode;
 
-import android.app.Activity;
-import android.app.ActivityManager;
-import android.app.usage.UsageStats;
-import android.app.usage.UsageStatsManager;
-import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
-import android.content.SharedPreferences;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageManager;
+import android.app.*;
+import android.app.usage.*;
+import android.content.*;
+import android.content.pm.*;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.net.ConnectivityManager;
-import android.net.Network;
-import android.net.NetworkCapabilities;
-import android.os.BatteryManager;
-import android.os.Build;
-import android.os.Bundle;
-import android.os.PowerManager;
+import android.net.*;
+import android.os.*;
 import android.provider.Settings;
-import android.view.View;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
 
 public class MainActivity extends Activity {
-    private static final int BG=0xFF080D12, PANEL=0xFF111B23, GREEN=0xFF9BFF3B, MUTED=0xFF91A3AE;
-    private static final String[] GAMES={"com.roblox.client","com.dts.freefireth","com.dts.freefiremax","com.tencent.ig","com.pubg.krmobile","com.supercell.brawlstars","com.mobile.legends","com.garena.game.codm","com.activision.callofduty.shooter","com.mojang.minecraftpe","com.kitkagames.fallbuddies"};
-    private LinearLayout root; private TextView stats, recent, profile;
+    private static final int BG=0xFF080D16, PANEL=0xFF121D2A, TEXT=0xFFF2F6FA, MUTED=0xFF91A1B4;
+    private int accent=0xFF9BFF3B;
+    private LinearLayout root, body, nav;
+    private String page="HOME", selectedPackage="";
+    private final String[] known={"com.roblox.client","com.dts.freefireth","com.dts.freefiremax","com.tencent.ig","com.pubg.krmobile","com.pubg.imobile","com.supercell.brawlstars","com.mobile.legends","com.garena.game.codm","com.activision.callofduty.shooter","com.mojang.minecraftpe","com.kitkagames.fallbuddies"};
+    private final String[] knownNames={"Roblox","Free Fire","Free Fire MAX","PUBG Mobile","PUBG KR","BGMI","Brawl Stars","Mobile Legends","COD Mobile","COD Mobile (Global)","Minecraft","Stumble Guys"};
+    private final String[] profiles={"Balanced","Smooth","Battery Saver","High Quality"};
+    private final int[] accents={0xFF9BFF3B,0xFF00D9FF,0xFF8C7BFF,0xFFFFB547,0xFFFF5C8A};
+    private TextView title, subtitle;
 
-    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);build();refresh();}
-    @Override protected void onResume(){super.onResume();if(root!=null)refresh();}
-
-    private void build(){
-        ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(BG);
-        root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(18),dp(22),dp(18),dp(28));scroll.addView(root);setContentView(scroll);
-        addText("NEXGPT",14,GREEN,true);addText("GHOST MODE",30,Color.WHITE,true);addText("GAMING COMPANION  /  REDMI EDITION",10,MUTED,true);
-        section("SYSTEM OVERVIEW");stats=addCard("Loading device readings…");
-        section("GAME DETECTION");recent=addCard("No recent game checked yet.");
-        button("CHECK RECENT GAME",v->checkGame());
-        button("GRANT USAGE ACCESS",v->startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
-        section("GAME PROFILES");profile=addCard("Selected profile: Balanced");
-        button("BALANCED",v->setProfile("Balanced"));button("SMOOTH",v->setProfile("Smooth"));button("BATTERY SAVER",v->setProfile("Battery Saver"));
-        addText("Profiles are saved in this app; they do not force refresh rates or change hidden system settings.",11,MUTED,false);
-        section("SUPPORTED GAMES");String[] labels={"Roblox","Free Fire","Free Fire MAX","PUBG Mobile","PUBG KR","Brawl Stars","Mobile Legends","Call of Duty Mobile","Call of Duty Mobile (alt)","Minecraft","Stumble Guys"};
-        for(int i=0;i<GAMES.length;i++){final String p=GAMES[i];boolean installed=installed(p);addCard((installed?"●  ":"○  ")+labels[i]+(installed?"  ·  INSTALLED":"  ·  NOT FOUND"));}
-        section("ABOUT");addCard("Version 1.0\nNo fake FPS or ping, no force-closing apps, no overclocking, and no thermal-limit bypass.");
+    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);buildShell();showPage("HOME");}
+    @Override protected void onResume(){super.onResume();if(body!=null)showPage(page);}
+    private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+0.5f);}
+    private GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
+    private void buildShell(){
+        LinearLayout shell=new LinearLayout(this);shell.setOrientation(1);shell.setBackgroundColor(BG);setContentView(shell);
+        LinearLayout header=new LinearLayout(this);header.setOrientation(1);header.setPadding(dp(20),dp(18),dp(20),dp(14));shell.addView(header);
+        TextView brand=txt("NEXGPT  /  GHOST MODE",12,accent,true);header.addView(brand);
+        title=txt("HOME",27,TEXT,true);header.addView(title);
+        subtitle=txt("ANDROID GAMING COMPANION",10,MUTED,true);header.addView(subtitle);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        body=new LinearLayout(this);body.setOrientation(1);body.setPadding(dp(18),dp(4),dp(18),dp(24));scroll.addView(body);
+        nav=new LinearLayout(this);nav.setPadding(dp(5),dp(8),dp(5),dp(8));nav.setBackgroundColor(PANEL);shell.addView(nav);
+        for(String p:new String[]{"HOME","GAMES","PERFORMANCE","TOOLS","SETTINGS"}){TextView t=txt(p,9,MUTED,true);t.setGravity(17);t.setPadding(dp(5),dp(12),dp(5),dp(12));nav.addView(t,new LinearLayout.LayoutParams(0,-2,1));t.setOnClickListener(v->showPage(p));}
     }
-    private void refresh(){
-        ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);ActivityManager.MemoryInfo m=new ActivityManager.MemoryInfo();am.getMemoryInfo(m);
-        long total=m.totalMem/1048576L,free=m.availMem/1048576L;
-        Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));String bat="N/A",temp="N/A";
-        if(b!=null){int level=b.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),scale=b.getIntExtra(BatteryManager.EXTRA_SCALE,-1),t=b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,-1);if(level>=0&&scale>0)bat=Math.round(level*100f/scale)+"%";if(t>0)temp=String.format(java.util.Locale.US,"%.1f°C",t/10f);}
-        String thermal="Not available";if(Build.VERSION.SDK_INT>=29){int s=((PowerManager)getSystemService(POWER_SERVICE)).getCurrentThermalStatus();thermal=s==0?"Normal":s==1?"Light":s==2?"Moderate":s==3?"Severe":s==4?"Critical":s==5?"Emergency":"Unknown";}
-        stats.setText("DEVICE   "+Build.MANUFACTURER+" "+Build.MODEL+"\nANDROID   "+Build.VERSION.RELEASE+"\nRAM USED   "+(total-free)+" / "+total+" MB\nRAM AVAILABLE   "+free+" MB\nBATTERY   "+bat+"\nBATTERY TEMP   "+temp+"\nTHERMAL STATUS   "+thermal+"\nNETWORK   "+network());
-        profile.setText("Selected profile: "+getPreferences(0).getString("profile","Balanced"));
+    private TextView txt(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setLineSpacing(dp(3),1f);return t;}
+    private void heading(String s){TextView t=txt(s,11,accent,true);t.setPadding(0,dp(18),0,dp(9));body.addView(t);}
+    private void card(String s){TextView t=txt(s,13,TEXT,false);t.setPadding(dp(15),dp(14),dp(15),dp(14));t.setBackground(shape(PANEL,15));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(9);body.addView(t,lp);}
+    private void action(String s,Runnable r){TextView t=txt(s,12,BG,true);t.setGravity(17);t.setPadding(dp(12),dp(14),dp(12),dp(14));t.setBackground(shape(accent,13));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);body.addView(t,lp);t.setOnClickListener(v->r.run());}
+    private void showPage(String p){
+        page=p;body.removeAllViews();title.setText(p);subtitle.setText("NEXGPT GHOST MODE  •  MULTI-DEVICE");
+        if(p.equals("HOME"))home(); else if(p.equals("GAMES"))games(); else if(p.equals("PERFORMANCE"))performance(); else if(p.equals("TOOLS"))tools(); else settings();
     }
-    private String network(){ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);Network n=cm.getActiveNetwork();if(n==null)return "Offline";NetworkCapabilities c=cm.getNetworkCapabilities(n);if(c==null)return "Unknown";if(c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))return "Wi-Fi";if(c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR))return "Mobile data";return "Connected";}
-    private void checkGame(){
-        if(!usageAllowed()){recent.setText("Enable Usage Access for NEXGPT, then return and check again.");return;}
-        long now=System.currentTimeMillis();UsageStatsManager u=(UsageStatsManager)getSystemService(USAGE_STATS_SERVICE);
-        Map<String,UsageStats> map=u.queryAndAggregateUsageStats(now-86400000L,now);List<UsageStats> found=new ArrayList<>();
-        for(String p:GAMES){UsageStats s=map.get(p);if(s!=null&&s.getLastTimeUsed()>0)found.add(s);}
-        if(found.isEmpty()){recent.setText("No supported game activity found in the last 24 hours.");return;}
-        Collections.sort(found,(a,c)->Long.compare(c.getLastTimeUsed(),a.getLastTimeUsed()));UsageStats s=found.get(0);
-        recent.setText("MOST RECENT  "+label(s.getPackageName())+"\nLAST USED  "+Math.max(0,(now-s.getLastTimeUsed())/60000L)+" min ago\nPACKAGE  "+s.getPackageName()+"\n\nManual recent-usage check only; not continuous background detection.");
+    private void home(){
+        heading("CONTROL CENTER");card("READY FOR YOUR NEXT SESSION\nSafe profiles • device-aware readings • no fake FPS");
+        heading("DEVICE SNAPSHOT");card(deviceSummary());
+        heading("QUICK ACTIONS");action("OPEN GAME LIBRARY",()->showPage("GAMES"));action("REFRESH PERFORMANCE",()->showPage("PERFORMANCE"));
+        heading("SAFETY");card("NEXGPT never overclocks your device, disables Android thermal protection, or force-closes essential system apps. Unsupported readings are shown as unavailable.");
     }
-    private boolean usageAllowed(){try{UsageStatsManager u=(UsageStatsManager)getSystemService(USAGE_STATS_SERVICE);List<UsageStats> l=u.queryUsageStats(UsageStatsManager.INTERVAL_DAILY,System.currentTimeMillis()-3600000L,System.currentTimeMillis());return l!=null&&!l.isEmpty();}catch(Exception e){return false;}}
-    private String label(String p){try{ApplicationInfo a=getPackageManager().getApplicationInfo(p,0);return getPackageManager().getApplicationLabel(a).toString();}catch(Exception e){return p;}}
-    private boolean installed(String p){try{getPackageManager().getApplicationInfo(p,0);return true;}catch(Exception e){return false;}}
-    private void setProfile(String p){getPreferences(0).edit().putString("profile",p).apply();profile.setText("Selected profile: "+p);}
-    private void section(String s){TextView t=addText(s,11,GREEN,true);t.setPadding(0,dp(17),0,dp(8));}
-    private TextView addCard(String s){TextView t=makeText(s,13,Color.WHITE,false);LinearLayout box=new LinearLayout(this);box.setPadding(dp(14),dp(13),dp(14),dp(13));box.addView(t);GradientDrawable d=new GradientDrawable();d.setColor(PANEL);d.setCornerRadius(dp(14));box.setBackground(d);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);root.addView(box,lp);return t;}
-    private TextView addText(String s,int z,int c,boolean bold){TextView t=makeText(s,z,c,bold);root.addView(t);return t;}
-    private TextView makeText(String s,int z,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setLineSpacing(dp(3),1f);return t;}
-    private void button(String s,View.OnClickListener l){Button b=new Button(this);b.setText(s);b.setTextColor(BG);b.setTextSize(12);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(GREEN));b.setOnClickListener(l);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(48));p.bottomMargin=dp(7);root.addView(b,p);}
-    private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    private String deviceSummary(){
+        ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();am.getMemoryInfo(mi);
+        long total=mi.totalMem/1048576L,free=mi.availMem/1048576L;
+        Intent b=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));String battery="N/A",temp="N/A";
+        if(b!=null){int l=b.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),s=b.getIntExtra(BatteryManager.EXTRA_SCALE,-1),t=b.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,-1);if(l>=0&&s>0)battery=Math.round(l*100f/s)+"%";if(t>0)temp=String.format(Locale.US,"%.1f°C",t/10f);}
+        String thermal="Unavailable";if(Build.VERSION.SDK_INT>=29){int x=((PowerManager)getSystemService(POWER_SERVICE)).getCurrentThermalStatus();thermal=new String[]{"Normal","Light","Moderate","Severe","Critical","Emergency"}[Math.min(5,Math.max(0,x))];}
+        return Build.MANUFACTURER+" "+Build.MODEL+"\nAndroid "+Build.VERSION.RELEASE+" (API "+Build.VERSION.SDK_INT+")\nRAM: "+(total-free)+" MB used / "+total+" MB\nBattery: "+battery+"  •  Temp: "+temp+"\nThermal: "+thermal+"\nDisplay: "+String.format(Locale.US,"%.0f Hz",getWindowManager().getDefaultDisplay().getRefreshRate())+"\nNetwork: "+networkType();
+    }
+    private String networkType(){ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);Network n=cm.getActiveNetwork();if(n==null)return "Offline";NetworkCapabilities c=cm.getNetworkCapabilities(n);if(c==null)return "Unknown";if(c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))return "Wi-Fi";if(c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR))return "Mobile data";return "Connected";}
+    private void performance(){
+        heading("LIVE DEVICE READINGS");card(deviceSummary());
+        heading("METRIC AVAILABILITY");card("RAM: Available\nBattery level & temperature: Available when Android reports them\nThermal status: Android 10+ when supported\nRefresh rate: Current display mode\nCPU/GPU load: Not exposed consistently on all phones\nGame FPS: Not available to ordinary apps across all games\nPing: Not measured yet — connection type is not ping.");
+        action("REFRESH READINGS",()->showPage("PERFORMANCE"));
+        heading("THERMAL PROTECTION");card("If your phone reports elevated thermal status, pause demanding play and let it cool naturally. Android's built-in thermal limits remain enabled.");
+    }
+    private void games(){
+        heading("YOUR GAME LIBRARY");action("SCAN INSTALLED GAMES",()->showPage("GAMES"));
+        PackageManager pm=getPackageManager();int count=0;
+        for(int i=0;i<known.length;i++){String pkg=known[i];try{ApplicationInfo ai=pm.getApplicationInfo(pkg,0);String name=pm.getApplicationLabel(ai).toString();gameCard(name,pkg);count++;}catch(Exception ignored){}}
+        if(count==0)card("No supported games from the starter list were found. More games can be added in a future update.");
+        heading("GAME PROFILES");card("Profiles are saved separately for each selected game. They are preference presets; they do not secretly change GPU clocks or unsupported system settings.");
+    }
+    private void gameCard(String name,String pkg){
+        String saved=getPreferences(0).getString("profile_"+pkg,"Balanced");
+        TextView t=txt(name+"\n"+pkg+"\nPROFILE: "+saved+"\nTAP TO OPEN GAME",13,TEXT,true);t.setPadding(dp(14),dp(13),dp(14),dp(13));t.setBackground(shape(PANEL,14));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);body.addView(t,lp);
+        t.setOnClickListener(v->{selectedPackage=pkg;gameOptions(name,pkg);});
+    }
+    private void gameOptions(String name,String pkg){
+        body.removeAllViews();heading(name.toUpperCase(Locale.US));card("Choose a session profile. The selected profile is saved for this game.");
+        for(String profile:profiles)action("SET "+profile.toUpperCase(Locale.US),()->{getPreferences(0).edit().putString("profile_"+pkg,profile).apply();gameOptions(name,pkg);});
+        action("⚡ ONE-TAP BOOST + LAUNCH",()->{getPreferences(0).edit().putString("profile_"+pkg,"Smooth").apply();Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);if(launch!=null)startActivity(launch);else Toast.makeText(this,"Game launch shortcut unavailable",Toast.LENGTH_SHORT).show();});
+        action("BACK TO GAMES",()->showPage("GAMES"));
+    }
+    private void tools(){
+        heading("ANDROID TOOLS");action("SHIZUKU — OPEN / INSTALL CHECK",()->openAppOrStore("moe.shizuku.privileged.api"));
+        card("Shizuku integration status: app presence can be checked here. Privileged actions require the official Shizuku service to be started and explicit permission. No hidden commands are run.");
+        action("BREVENT — OPEN / INSTALL CHECK",()->openAppOrStore("me.piebridge.brevent"));
+        action("APP PERMISSION SETTINGS",()->startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+getPackageName()))));
+        action("USAGE ACCESS SETTINGS",()->startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
+        action("BACKGROUND / BATTERY SETTINGS",()->startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)));
+        action("OVERLAY PERMISSION",()->{if(Build.VERSION.SDK_INT>=23)startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));});
+        heading("BACKGROUND APP MANAGEMENT");card("NEXGPT opens Android's own settings so you choose which apps to restrict. It does not kill apps automatically or interfere with critical services.");
+    }
+    private void openAppOrStore(String pkg){Intent i=getPackageManager().getLaunchIntentForPackage(pkg);if(i!=null)startActivity(i);else{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("market://details?id="+pkg)));}catch(Exception e){Toast.makeText(this,"App not installed. Install it from its official source.",Toast.LENGTH_LONG).show();}}}
+    private void settings(){
+        heading("APPEARANCE");card("Dark navy interface • neon accent • compact mobile layout");
+        for(int i=0;i<accents.length;i++){final int c=accents[i];action("USE ACCENT "+new String[]{"NEON GREEN","CYAN","VIOLET","AMBER","PINK"}[i],()->{accent=c;getPreferences(0).edit().putInt("accent",c).apply();showPage("SETTINGS");});}
+        heading("DASHBOARD");action("SHOW HOME DASHBOARD",()->showPage("HOME"));
+        heading("ABOUT");card("NEXGPT GHOST MODE V2 • Multi-device Android companion\nVersion 2.0 foundation\nSome advanced features require Android permissions or additional implementation. Device support varies.");
+    }
+    @Override protected void onStart(){super.onStart();accent=getPreferences(0).getInt("accent",accent);}
 }
