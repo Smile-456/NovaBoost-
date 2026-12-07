@@ -77,8 +77,9 @@ public class MainActivity extends Activity {
         heading("GAME PROFILES");card("Profiles are saved separately for each selected game. They are preference presets; they do not secretly change GPU clocks or unsupported system settings.");
     }
     private void gameCard(String name,String pkg){
-        String saved=getPreferences(0).getString("profile_"+pkg,"Balanced");
-        TextView t=txt(name+"\n"+pkg+"\nPROFILE: "+saved+"\nTAP TO OPEN GAME",13,TEXT,true);t.setPadding(dp(14),dp(13),dp(14),dp(13));t.setBackground(shape(PANEL,14));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);body.addView(t,lp);
+        String saved=getPreferences(0).getString("profile_"+pkg,"Normal");
+        int fps=getPreferences(0).getInt("fps_"+pkg,60);
+        TextView t=txt(name+"\n"+pkg+"\nMODE: "+saved+"  •  TARGET: "+fps+" FPS\nTAP TO CONFIGURE",13,TEXT,true);t.setPadding(dp(14),dp(13),dp(14),dp(13));t.setBackground(shape(PANEL,14));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);body.addView(t,lp);
         t.setOnClickListener(v->{selectedPackage=pkg;gameOptions(name,pkg);});
     }
     private void gameOptions(String name,String pkg){
