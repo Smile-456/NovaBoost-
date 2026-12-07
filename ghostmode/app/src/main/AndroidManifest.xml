@@ -1,0 +1,29 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <queries>
+        <package android:name="com.roblox.client" />
+        <package android:name="com.dts.freefireth" />
+        <package android:name="com.dts.freefiremax" />
+        <package android:name="com.tencent.ig" />
+        <package android:name="com.pubg.krmobile" />
+        <package android:name="com.supercell.brawlstars" />
+        <package android:name="com.mobile.legends" />
+        <package android:name="com.garena.game.codm" />
+        <package android:name="com.activision.callofduty.shooter" />
+        <package android:name="com.mojang.minecraftpe" />
+        <package android:name="com.kitkagames.fallbuddies" />
+    </queries>
+    <application
+        android:allowBackup="false"
+        android:label="NEXGPT GHOST MODE"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="false">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
