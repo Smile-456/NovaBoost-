@@ -21,7 +21,7 @@ public class MainActivity extends Activity {
     private String page="HOME", selectedPackage="";
     private final String[] known={"com.roblox.client","com.dts.freefireth","com.dts.freefiremax","com.tencent.ig","com.pubg.krmobile","com.pubg.imobile","com.supercell.brawlstars","com.mobile.legends","com.garena.game.codm","com.activision.callofduty.shooter","com.mojang.minecraftpe","com.kitkagames.fallbuddies"};
     private final String[] knownNames={"Roblox","Free Fire","Free Fire MAX","PUBG Mobile","PUBG KR","BGMI","Brawl Stars","Mobile Legends","COD Mobile","COD Mobile (Global)","Minecraft","Stumble Guys"};
-    private final String[] profiles={"Balanced","Smooth","Battery Saver","High Quality"};
+    private final String[] profiles={"Battery Saver","Normal","Performance"};
     private final int[] accents={0xFF9BFF3B,0xFF00D9FF,0xFF8C7BFF,0xFFFFB547,0xFFFF5C8A};
     private TextView title, subtitle;
 
@@ -82,10 +82,25 @@ public class MainActivity extends Activity {
         t.setOnClickListener(v->{selectedPackage=pkg;gameOptions(name,pkg);});
     }
     private void gameOptions(String name,String pkg){
-        body.removeAllViews();heading(name.toUpperCase(Locale.US));card("Choose a session profile. The selected profile is saved for this game.");
-        for(String profile:profiles)action("SET "+profile.toUpperCase(Locale.US),()->{getPreferences(0).edit().putString("profile_"+pkg,profile).apply();gameOptions(name,pkg);});
-        action("⚡ ONE-TAP BOOST + LAUNCH",()->{getPreferences(0).edit().putString("profile_"+pkg,"Smooth").apply();Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);if(launch!=null)startActivity(launch);else Toast.makeText(this,"Game launch shortcut unavailable",Toast.LENGTH_SHORT).show();});
+        body.removeAllViews();heading(name.toUpperCase(Locale.US));
+        String current=getPreferences(0).getString("profile_"+pkg,"Normal");
+        int target=getPreferences(0).getInt("fps_"+pkg,60);
+        card("GAME MODE: "+current+"\\nTARGET FPS: "+target+"\\nThese are saved preferences for this game. Android/game support determines the actual performance and frame rate.");
+        heading("CHOOSE GAME MODE");
+        action("🔋 BATTERY SAVER",()->saveGameMode(name,pkg,"Battery Saver"));
+        action("⚖️ NORMAL",()->saveGameMode(name,pkg,"Normal"));
+        action("⚡ PERFORMANCE",()->saveGameMode(name,pkg,"Performance"));
+        heading("TARGET FPS PREFERENCE");
+        float refresh=getWindowManager().getDefaultDisplay().getRefreshRate();
+        int[] options=refresh>=115?new int[]{30,40,45,60,90,120}:refresh>=85?new int[]{30,40,45,60,90}:new int[]{30,40,45,60};
+        for(int fps:options){final int chosen=fps;action((target==fps?"✓ ":"")+"SET "+fps+" FPS",()->{getPreferences(0).edit().putInt("fps_"+pkg,chosen).apply();gameOptions(name,pkg);});}
+        card("FPS NOTE: Target FPS is a preference/reminder only. This app cannot force a game's frame rate. The game, device, display refresh rate and Android decide the actual FPS. Options above are limited by the phone's reported display refresh rate.");
+        action("⚡ SAVE PROFILE + LAUNCH GAME",()->{Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);if(launch!=null)startActivity(launch);else Toast.makeText(this,"Game launch shortcut unavailable",Toast.LENGTH_SHORT).show();});
         action("BACK TO GAMES",()->showPage("GAMES"));
+    }
+    private void saveGameMode(String name,String pkg,String mode){
+        getPreferences(0).edit().putString("profile_"+pkg,mode).apply();
+        gameOptions(name,pkg);
     }
     private void tools(){
         heading("ANDROID TOOLS");action("SHIZUKU — OPEN / INSTALL CHECK",()->openAppOrStore("moe.shizuku.privileged.api"));
