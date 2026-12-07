@@ -30,29 +30,34 @@ public class MainActivity extends Activity {
     private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+0.5f);}
     private GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private void buildShell(){
-        LinearLayout shell=new LinearLayout(this);shell.setOrientation(1);shell.setBackgroundColor(BG);setContentView(shell);
-        LinearLayout header=new LinearLayout(this);header.setOrientation(1);header.setPadding(dp(20),dp(18),dp(20),dp(14));shell.addView(header);
-        TextView brand=txt("NEXGPT  /  GHOST MODE",12,accent,true);header.addView(brand);
-        title=txt("HOME",27,TEXT,true);header.addView(title);
-        subtitle=txt("ANDROID GAMING COMPANION",10,MUTED,true);header.addView(subtitle);
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        body=new LinearLayout(this);body.setOrientation(1);body.setPadding(dp(18),dp(4),dp(18),dp(24));scroll.addView(body);
-        nav=new LinearLayout(this);nav.setPadding(dp(5),dp(8),dp(5),dp(8));nav.setBackgroundColor(PANEL);shell.addView(nav);
-        for(String p:new String[]{"HOME","GAMES","PERFORMANCE","TOOLS","SETTINGS"}){TextView t=txt(p,9,MUTED,true);t.setGravity(17);t.setPadding(dp(5),dp(12),dp(5),dp(12));nav.addView(t,new LinearLayout.LayoutParams(0,-2,1));t.setOnClickListener(v->showPage(p));}
+        LinearLayout shell=new LinearLayout(this);shell.setOrientation(1);shell.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF050A0D,0xFF08130F,0xFF05080D}));setContentView(shell);
+        LinearLayout header=new LinearLayout(this);header.setOrientation(1);header.setPadding(dp(20),dp(18),dp(20),dp(13));shell.addView(header);
+        TextView brand=txt("✦  NEXGPT",17,accent,true);header.addView(brand);
+        TextView mode=txt("G H O S T   M O D E",10,TEXT,true);mode.setPadding(0,dp(2),0,dp(8));header.addView(mode);
+        title=txt("HOME",23,TEXT,true);header.addView(title);
+        subtitle=txt("MULTI-DEVICE GAMING COMPANION",9,MUTED,true);header.addView(subtitle);
+        View line=new View(this);line.setBackgroundColor(0x553BFF70);LinearLayout.LayoutParams lineLp=new LinearLayout.LayoutParams(-1,dp(1));lineLp.topMargin=dp(12);header.addView(line,lineLp);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        body=new LinearLayout(this);body.setOrientation(1);body.setPadding(dp(16),dp(5),dp(16),dp(22));scroll.addView(body);
+        nav=new LinearLayout(this);nav.setPadding(dp(4),dp(7),dp(4),dp(7));nav.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xFF101A1A,0xFF080D12}));shell.addView(nav);
+        String[] pages={"HOME","GAMES","PERFORMANCE","TOOLS","SETTINGS"};String[] icons={"⌂","🎮","▥","⚒","⚙"};
+        for(int i=0;i<pages.length;i++){final String p=pages[i];LinearLayout item=new LinearLayout(this);item.setOrientation(1);item.setGravity(Gravity.CENTER);TextView ic=txt(icons[i],17,p.equals(page)?accent:MUTED,true);ic.setGravity(Gravity.CENTER);TextView label=txt(p,8,p.equals(page)?accent:MUTED,true);label.setGravity(Gravity.CENTER);item.addView(ic);item.addView(label);item.setPadding(0,dp(5),0,dp(4));nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));item.setOnClickListener(v->showPage(p));}
     }
     private TextView txt(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setLineSpacing(dp(3),1f);return t;}
-    private void heading(String s){TextView t=txt(s,11,accent,true);t.setPadding(0,dp(18),0,dp(9));body.addView(t);}
-    private void card(String s){TextView t=txt(s,13,TEXT,false);t.setPadding(dp(15),dp(14),dp(15),dp(14));t.setBackground(shape(PANEL,15));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(9);body.addView(t,lp);}
-    private void action(String s,Runnable r){TextView t=txt(s,12,BG,true);t.setGravity(17);t.setPadding(dp(12),dp(14),dp(12),dp(14));t.setBackground(shape(accent,13));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);body.addView(t,lp);t.setOnClickListener(v->r.run());}
+    private void heading(String s){TextView t=txt(s,10,accent,true);t.setLetterSpacing(0.12f);t.setPadding(dp(2),dp(15),0,dp(8));body.addView(t);}
+    private GradientDrawable panel(){GradientDrawable d=shape(0xFF101A1B,17);d.setStroke(dp(1),0x8840C96A);return d;}
+    private void card(String s){TextView t=txt(s,12,TEXT,false);t.setPadding(dp(15),dp(14),dp(15),dp(14));t.setBackground(panel());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(10);body.addView(t,lp);}
+    private void action(String s,Runnable r){TextView t=txt(s,12,0xFF071008,true);t.setGravity(17);t.setPadding(dp(12),dp(14),dp(12),dp(14));GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{accent,0xFF65E82C});d.setCornerRadius(dp(13));t.setBackground(d);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(9);body.addView(t,lp);t.setOnClickListener(v->r.run());}
     private void showPage(String p){
         page=p;body.removeAllViews();title.setText(p);subtitle.setText("NEXGPT GHOST MODE  •  MULTI-DEVICE");
         if(p.equals("HOME"))home(); else if(p.equals("GAMES"))games(); else if(p.equals("PERFORMANCE"))performance(); else if(p.equals("TOOLS"))tools(); else settings();
     }
     private void home(){
-        heading("CONTROL CENTER");card("READY FOR YOUR NEXT SESSION\nSafe profiles • device-aware readings • no fake FPS");
-        heading("DEVICE SNAPSHOT");card(deviceSummary());
-        heading("QUICK ACTIONS");action("OPEN GAME LIBRARY",()->showPage("GAMES"));action("REFRESH PERFORMANCE",()->showPage("PERFORMANCE"));
-        heading("SAFETY");card("NEXGPT never overclocks your device, disables Android thermal protection, or force-closes essential system apps. Unsupported readings are shown as unavailable.");
+        TextView hero=txt("NEXGPT  /  GHOST MODE V2\n\nYOUR GAMING COMPANION\n\nProfiles • monitoring • device-aware tools",18,TEXT,true);hero.setGravity(Gravity.CENTER);hero.setPadding(dp(18),dp(28),dp(18),dp(28));GradientDrawable hd=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF10251A,0xFF09110F,0xFF101A23});hd.setCornerRadius(dp(22));hd.setStroke(dp(1),accent);hero.setBackground(hd);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=dp(12);body.addView(hero,hp);
+        action("OPEN GAME LIBRARY  →",()->showPage("GAMES"));
+        heading("DEVICE OVERVIEW");card(deviceSummary());
+        heading("QUICK ACCESS");action("PERFORMANCE MONITOR",()->showPage("PERFORMANCE"));action("ADVANCED TOOLS",()->showPage("TOOLS"));
+        heading("BUILT-IN SAFETY");card("No overclocking • No thermal-limit bypass • No automatic force-closing of essential apps. Readings that Android does not expose are shown as unavailable.");
     }
     private String deviceSummary(){
         ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();am.getMemoryInfo(mi);
@@ -79,7 +84,7 @@ public class MainActivity extends Activity {
     private void gameCard(String name,String pkg){
         String saved=getPreferences(0).getString("profile_"+pkg,"Normal");
         int fps=getPreferences(0).getInt("fps_"+pkg,60);
-        TextView t=txt(name+"\n"+pkg+"\nMODE: "+saved+"  •  TARGET: "+fps+" FPS\nTAP TO CONFIGURE",13,TEXT,true);t.setPadding(dp(14),dp(13),dp(14),dp(13));t.setBackground(shape(PANEL,14));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);body.addView(t,lp);
+        TextView t=txt("▣   "+name+"\n      "+saved.toUpperCase(Locale.US)+"  •  TARGET "+fps+" FPS\n      TAP TO CONFIGURE",13,TEXT,true);t.setPadding(dp(15),dp(17),dp(15),dp(17));t.setBackground(panel());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);body.addView(t,lp);
         t.setOnClickListener(v->{selectedPackage=pkg;gameOptions(name,pkg);});
     }
     private void gameOptions(String name,String pkg){
