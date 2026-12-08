@@ -22,10 +22,10 @@
         android:allowBackup="false"
         android:icon="@drawable/ic_ghost_mode"
         android:roundIcon="@drawable/ic_ghost_mode"
-        android:label="NEXGPT GHOST MODE"
+        android:label="NEXCORE GHOST MODE"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="landscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
